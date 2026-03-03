@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Venue Mapping Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;min-height:100vh}
+button{cursor:pointer}
+a{text-decoration:none}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#f1f5f9}
+::-webkit-scrollbar-thumb{background:#c7d2fe;border-radius:99px}
+
+/* NAV */
+#topnav{background:linear-gradient(135deg,#1e1b4b 0%,#3730a3 60%,#4f46e5 100%);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.2)}
+.nav-inner{max-width:1280px;margin:0 auto;padding:0 20px}
+.nav-top{display:flex;justify-content:space-between;align-items:center;padding:12px 0;flex-wrap:wrap;gap:8px}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-icon{background:rgba(255,255,255,.15);border-radius:12px;padding:8px 10px;font-size:22px}
+.nav-title{font-weight:900;font-size:17px;color:#fff;letter-spacing:-.3px}
+.nav-sub{color:#a5b4fc;font-size:11px;margin-top:1px}
+.nav-btns{display:flex;gap:8px;align-items:center}
+.nav-btn{border-radius:10px;padding:8px 14px;font-weight:700;font-size:12px;border:1px solid rgba(255,255,255,.3);transition:all .15s}
+.nav-btn-primary{background:rgba(255,255,255,.15);color:#fff}
+.nav-btn-primary:hover{background:rgba(255,255,255,.25)}
+.nav-btn-primary.active{background:#fff;color:#4f46e5}
+.nav-btn-ghost{background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:11px}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:rgba(0,0,0,.2);border-radius:10px;padding:4px;width:fit-content;margin-bottom:12px}
+.tab{padding:8px 16px;border-radius:8px;font-weight:700;font-size:12px;border:none;transition:all .15s}
+.tab.active{background:#fff;color:#1e1b4b;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.tab:not(.active){background:transparent;color:rgba(255,255,255,.7)}
+
+/* CONNECTION PANEL */
+#connect-panel{background:rgba(0,0,0,.25);border-radius:16px;padding:18px;margin-bottom:14px;border:1px solid rgba(255,255,255,.12);display:none}
+#connect-panel.open{display:block}
+.connect-title{color:#e0e7ff;font-weight:800;font-size:13px;margin-bottom:12px}
+.connect-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:14px}
+.step-card{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.1)}
+.step-num{background:#6366f1;color:#fff;border-radius:99px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;margin-right:6px}
+.step-title{color:#e0e7ff;font-weight:700;font-size:12px}
+.step-desc{color:#94a3b8;font-size:11px;line-height:1.5;margin-top:4px}
+.connect-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:10px}
+.connect-input{padding:10px 12px;border-radius:10px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:13px;outline:none;width:100%}
+.connect-input::placeholder{color:rgba(255,255,255,.4)}
+.fetch-btn{background:#6366f1;color:#fff;border:none;border-radius:10px;padding:10px 20px;font-weight:700;font-size:13px;white-space:nowrap;transition:background .2s}
+.fetch-btn:hover{background:#4f46e5}
+.fetch-btn:disabled{opacity:.5}
+.auto-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+.auto-label{display:flex;align-items:center;gap:6px;color:#c7d2fe;font-size:12px}
+.auto-select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:4px 8px;font-size:12px}
+.sep{color:#64748b;font-size:12px}
+.upload-label{background:rgba(255,255,255,.08);color:#c7d2fe;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600}
+.status-msg{margin-bottom:10px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.6;white-space:pre-line;display:none}
+.status-ok{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.35);color:#86efac;display:block}
+.status-err{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fca5a5;display:block}
+
+/* CONTENT */
+#content{max-width:1280px;margin:0 auto;padding:20px}
+
+/* KPIS */
+.kpis{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.kpi{flex:1 1 150px;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.kpi-label{font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}
+.kpi-val{font-size:26px;font-weight:900;color:#0f172a;line-height:1}
+.kpi-sub{font-size:12px;color:#64748b;margin-top:4px}
+
+/* CARDS GRID */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.venue-card{background:#fff;border-radius:14px;padding:16px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05);border:1px solid #f1f5f9;transition:all .18s}
+.venue-card:hover{box-shadow:0 4px 20px rgba(99,102,241,.12);border-color:#c7d2fe;transform:translateY(-2px)}
+
+/* BADGE */
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge-YES{background:#dcfce7;color:#16a34a;border:1px solid #16a34a44}
+.badge-MAYBE{background:#fef3c7;color:#d97706;border:1px solid #d9780644}
+.badge-NO{background:#fee2e2;color:#dc2626;border:1px solid #dc262644}
+
+/* MINI BAR */
+.bar-wrap{background:#f1f5f9;border-radius:99px;overflow:hidden;flex:1}
+.bar-fill{height:100%;border-radius:99px;transition:width .6s ease}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+#modal-overlay.open{display:flex}
+#modal-box{background:#fff;border-radius:20px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal-header{background:linear-gradient(135deg,#1e1b4b,#312e81);border-radius:20px 20px 0 0;padding:22px 26px;position:relative}
+.modal-close{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:99px;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.modal-name{font-weight:900;font-size:18px;color:#fff;margin-bottom:3px;line-height:1.3}
+.modal-loc{color:#a5b4fc;font-size:12px;margin-bottom:10px}
+.modal-tags{display:flex;gap:6px;flex-wrap:wrap}
+.modal-tag{background:rgba(255,255,255,.1);color:#c7d2fe;padding:3px 10px;border-radius:99px;font-size:11px}
+.modal-score-big{font-size:44px;font-weight:900;line-height:1}
+.modal-rank-bar{margin-top:12px;background:rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;display:flex;gap:16px;font-size:12px;color:#c7d2fe;flex-wrap:wrap}
+.inner-tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid #f1f5f9;background:#fafafa}
+.inner-tab{padding:7px 14px;border-radius:8px;font-weight:700;font-size:12px;border:none;transition:all .15s}
+.inner-tab.active{background:#1e1b4b;color:#fff}
+.inner-tab:not(.active){background:transparent;color:#64748b}
+.modal-body{padding:20px 24px}
+
+/* AI PANEL */
+.ai-panel{background:linear-gradient(135deg,#f5f3ff,#eff6ff);border:1px solid #c4b5fd;border-radius:14px;padding:16px;margin-bottom:16px}
+.ai-title{font-weight:800;font-size:13px;color:#6d28d9;margin-bottom:8px}
+.ai-content{font-size:13px;color:#1e1b4b;line-height:1.75}
+.ai-loading{display:flex;align-items:center;gap:8px;color:#7c3aed;font-size:13px}
+.ai-dot{width:8px;height:8px;border-radius:99px;background:#7c3aed;animation:pulse 1s infinite}
+.ai-dot:nth-child(2){animation-delay:.2s}
+.ai-dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.ai-btn{background:#7c3aed;color:#fff;border:none;border-radius:10px;padding:9px 16px;font-weight:700;font-size:12px;margin-top:10px;transition:background .2s}
+.ai-btn:hover{background:#6d28d9}
+.ai-btn:disabled{opacity:.5}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:#1e1b4b}
+thead th{padding:10px 12px;color:#fff;font-weight:700;text-align:left;white-space:nowrap}
+tbody tr{transition:background .1s;cursor:pointer}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#eef2ff}
+tbody td{padding:10px 12px;color:#334155}
+
+/* SECTION CARDS */
+.section-card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:18px}
+.section-title{font-weight:800;font-size:14px;color:#0f172a;margin-bottom:14px}
+
+/* FILTERS */
+.filters{background:#fff;border-radius:14px;padding:12px 16px;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.filter-input{padding:8px 12px;border-radius:10px;border:1.5px solid #e2e8f0;font-size:13px;outline:none;background:#fff}
+.filter-input:focus{border-color:#6366f1}
+
+/* QUALITATIVE ITEMS */
+.q-item{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:9px 13px;margin-bottom:6px;font-size:13px;line-height:1.5}
+.q-str{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+.q-con{background:#fffbeb;border:1px solid #fde68a;color:#78350f}
+.q-rec{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a}
+
+/* SCORE GRID */
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.score-block{background:#f8fafc;border-radius:14px;padding:14px}
+.score-block-title{font-weight:800;font-size:12px;color:#0f172a;margin-bottom:2px}
+.score-block-num{font-size:22px;font-weight:900;line-height:1}
+.score-sub-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.score-sub-label{font-size:11px;color:#94a3b8;width:130px;flex-shrink:0}
+.score-sub-val{font-size:11px;font-weight:700;width:26px;text-align:right}
+
+/* CONTACT CARDS */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.contact-block{background:#f8fafc;border-radius:14px;padding:14px}
+.contact-label{font-weight:700;font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.contact-name{font-weight:800;color:#0f172a;font-size:15px;margin-bottom:3px}
+.contact-link{display:block;font-weight:700;font-size:13px;margin-bottom:2px}
+
+/* DIST CARD */
+.dist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .score-grid,.contact-grid{grid-template-columns:1fr}
+  .connect-row{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .modal-header .flex-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div id="topnav">
+  <div class="nav-inner">
+    <div class="nav-top">
+      <div class="nav-brand">
+        <div class="nav-icon">🏛</div>
+        <div>
+          <div class="nav-title">Venue Mapping Dashboard</div>
+          <div class="nav-sub" id="nav-sub">12 venues · Bugiri &amp; Bugweri · Demo data</div>
+        </div>
+      </div>
+      <div class="nav-btns">
+        <button class="nav-btn nav-btn-primary" id="connect-toggle-btn" onclick="toggleConnect()">⚡ Connect Data</button>
+        <button class="nav-btn nav-btn-ghost" onclick="resetToSeed()">Reset Demo</button>
+      </div>
+    </div>
+
+    <!-- CONNECTION PANEL -->
+    <div id="connect-panel">
+      <div class="connect-title">🔗 Connect Live Google Sheets Data</div>
+      <div class="connect-steps">
+        <div class="step-card"><span class="step-num">1</span><span class="step-title">Share sheet</span><div class="step-desc">Google Sheets → Share → Anyone with the link → Viewer → Done</div></div>
+        <div class="step-card"><span class="step-num">2</span><span class="step-title">Copy the URL</span><div class="step-desc">Copy the full URL from your browser — it contains /spreadsheets/d/…</div></div>
+        <div class="step-card"><span class="step-num">3</span><span class="step-title">Paste &amp; Fetch</span><div class="step-desc">Paste below and click Fetch Now. The app loads data via Google's public GViz API.</div></div>
+        <div class="step-card"><span class="step-num">4</span><span class="step-title">Auto-refresh</span><div class="step-desc">Enable auto-refresh so the dashboard stays live as new data is added.</div></div>
+      </div>
+      <div class="connect-row">
+        <input id="sheet-url" class="connect-input" placeholder="https://docs.google.com/spreadsheets/d/YOUR_ID/edit…"/>
+        <button class="fetch-btn" id="fetch-btn" onclick="fetchSheet()">⚡ Fetch Now</button>
+        <button class="fetch-btn" style="background:#059669" onclick="testFetchSheet()">🧪 Test URL</button>
+      </div>
+      <div id="sync-status" class="status-msg"></div>
+      <div class="auto-row">
+        <label class="auto-label"><input type="checkbox" id="auto-refresh" style="accent-color:#6366f1;width:14px;height:14px"/> Auto-refresh every</label>
+        <select id="refresh-interval" class="auto-select">
+          <option value="30">30 sec</option>
+          <option value="60" selected>1 min</option>
+          <option value="300">5 min</option>
+          <option value="600">10 min</option>
+        </select>
+        <span class="sep">|</span>
+        <span style="color:#94a3b8;font-size:12px">No URL? Upload CSV:</span>
+        <label class="upload-label" style="cursor:pointer">📂 Upload CSV<input type="file" accept=".csv" style="display:none" onchange="handleCSV(this)"/></label>
+        <span class="sep">|</span>
+        <span style="color:#94a3b8;font-size:12px">Paste raw CSV:</span>
+        <button class="upload-label" onclick="showPasteModal()" style="border:none">📋 Paste CSV</button>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs" id="main-tabs">
+      <button class="tab active" onclick="switchTab('overview')">📊 Overview</button>
+      <button class="tab" onclick="switchTab('venues')">🏢 Venues</button>
+      <button class="tab" onclick="switchTab('qualitative')">🧠 Qualitative</button>
+      <button class="tab" onclick="switchTab('analysis')">📈 Analysis</button>
+      <button class="tab" onclick="switchTab('contacts')">📞 Contacts</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="content"></div>
+
+<!-- MODAL -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal-box" onclick="event.stopPropagation()"></div>
+</div>
+
+<!-- PASTE CSV MODAL -->
+<div id="paste-overlay" style="position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)">
+  <div style="background:#fff;border-radius:16px;padding:24px;max-width:600px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    <div style="font-weight:800;font-size:16px;color:#0f172a;margin-bottom:6px">📋 Paste CSV Data</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:12px">Paste your CSV content below (including header row). Accepted column names are flexible.</div>
+    <textarea id="csv-paste-area" style="width:100%;height:200px;border:1.5px solid #e2e8f0;border-radius:10px;padding:12px;font-size:12px;font-family:monospace;resize:vertical;outline:none" placeholder="venue_name,district,subcounty,..."></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button onclick="document.getElementById('paste-overlay').style.display='none'" style="padding:10px 18px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;font-weight:700;font-size:13px;color:#64748b">Cancel</button>
+      <button onclick="processPastedCSV()" style="padding:10px 18px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:700;font-size:13px">Load Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── SEED DATA ─────────────────────────────────────────────────────────────
+const SEED=[
+  {district:"bugiri",subcounty:"buwunga",parish:"buwunga",village:"namatanga",venue_name:"Butumba Primary School",venue_category:"community_public",venue_type:"public_library",contractor:"Simon",contact_name:"Waiswa Isaac",contact_phone1:773748184,contact_phone2:753748184,contact_email:"expeditisaac@gmail.com",invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:5,proximity_to_social_amenities:5,location_total:10,location_rank:"YES",training_room_size:5,washrooms:5,seating_chairs:5,tables:5,storage_room:4,facility_total:24,facility_rank:"YES",building_compound_security:4,lockable_training_rooms:5,handwashing_stations:5,security_personnel:4,safety_total:18,safety_rank:"YES",cleanliness_flow_quality:5,washroom_cleanliness:5,ventilation:5,lighting:5,roof_condition:5,outdoor_space:5,convenience_total:30,convenience_rank:"YES",assessor_notes:"The venue meets all required fields apart from power which the Head teacher promised to fix within a short time.",_venue_gps_latitude:0.545158,_venue_gps_longitude:33.682745,overall_score:82},
+  {district:"bugweri",subcounty:"namalemba",parish:"namalemba",village:"nalwegoloire",venue_name:"Naigomba Primary School",venue_category:"faith_based",venue_type:"mosque_compound",contractor:"Winnie",contact_name:"Namusubu Lucy",contact_phone1:753682661,contact_phone2:772302188,contact_email:null,invoice_pdf_URL:null,transport_accessibility:4,proximity_to_social_amenities:5,location_total:9,location_rank:"YES",training_room_size:4,washrooms:4,seating_chairs:4,tables:4,storage_room:4,facility_total:20,facility_rank:"MAYBE",building_compound_security:5,lockable_training_rooms:4,handwashing_stations:3,security_personnel:3,safety_total:15,safety_rank:"MAYBE",cleanliness_flow_quality:4,washroom_cleanliness:3,ventilation:4,lighting:4,roof_condition:4,outdoor_space:4,convenience_total:23,convenience_rank:"MAYBE",assessor_notes:"The venue is good and willing to provide a 45-person class and a store in a good environment.",_venue_gps_latitude:0.760227,_venue_gps_longitude:33.610496,overall_score:67},
+  {district:"bugweri",subcounty:"busembatia_town_council",parish:"majengo_ward",village:"majengo_majengo",venue_name:"Devine Cornerstone Primary & Nursery School",venue_category:"private_enterprise",venue_type:"cooperative_union_hall",contractor:"Godfrey",contact_name:"Kibumba Ronald Mukose",contact_phone1:774031343,contact_phone2:758941101,contact_email:"ronaldkibumba@yahoo.com",invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:4,proximity_to_social_amenities:4,location_total:8,location_rank:"MAYBE",training_room_size:4,washrooms:4,seating_chairs:4,tables:4,storage_room:4,facility_total:20,facility_rank:"MAYBE",building_compound_security:4,lockable_training_rooms:4,handwashing_stations:4,security_personnel:4,safety_total:16,safety_rank:"MAYBE",cleanliness_flow_quality:3,washroom_cleanliness:4,ventilation:5,lighting:5,roof_condition:5,outdoor_space:5,convenience_total:27,convenience_rank:"YES",assessor_notes:"The venue is good and meets requirements but the latrines and washrooms are about 100m from the training rooms.",_venue_gps_latitude:0.780782,_venue_gps_longitude:33.619736,overall_score:71},
+  {district:"bugiri",subcounty:"buwunga",parish:"buwunga",village:"namalenha_buwunga",venue_name:"Buwunga Sub County HQ",venue_category:"community_public",venue_type:"subcounty_hq",contractor:"Simon",contact_name:"Mugeere Assuman",contact_phone1:759242378,contact_phone2:774545472,contact_email:"mugeereassuman1@gmail.com",invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:5,proximity_to_social_amenities:5,location_total:10,location_rank:"YES",training_room_size:3,washrooms:3,seating_chairs:4,tables:2,storage_room:4,facility_total:16,facility_rank:"NO",building_compound_security:4,lockable_training_rooms:5,handwashing_stations:4,security_personnel:5,safety_total:18,safety_rank:"YES",cleanliness_flow_quality:5,washroom_cleanliness:3,ventilation:5,lighting:5,roof_condition:5,outdoor_space:5,convenience_total:28,convenience_rank:"YES",assessor_notes:"The venue has no enough tables and seats.",_venue_gps_latitude:0.545148,_venue_gps_longitude:33.689925,overall_score:72},
+  {district:"bugweri",subcounty:"namalemba",parish:"namalemba",village:"nalwegoloire",venue_name:"Naigombwa Seed School",venue_category:"schools",venue_type:"schools_Secondary_Public",contractor:"Winnie",contact_name:"Kafeero Sulaiman",contact_phone1:772485310,contact_phone2:702585310,contact_email:null,invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:5,proximity_to_social_amenities:4,location_total:9,location_rank:"YES",training_room_size:5,washrooms:5,seating_chairs:4,tables:5,storage_room:5,facility_total:24,facility_rank:"YES",building_compound_security:4,lockable_training_rooms:4,handwashing_stations:4,security_personnel:5,safety_total:17,safety_rank:"MAYBE",cleanliness_flow_quality:5,washroom_cleanliness:4,ventilation:5,lighting:5,roof_condition:5,outdoor_space:4,convenience_total:28,convenience_rank:"YES",assessor_notes:"The venue is very good for our participants. The negotiation is 2,600,000 UGX and the VAT is on our end.",_venue_gps_latitude:0.75895,_venue_gps_longitude:33.608938,overall_score:78},
+  {district:"bugweri",subcounty:"busembatia_town_council",parish:"majengo_ward",village:"majengo_majengo",venue_name:"Busembatia Model Primary School",venue_category:"private_enterprise",venue_type:"cooperative_union_hall",contractor:"Godfrey",contact_name:"Mr Balondemu David",contact_phone1:785873389,contact_phone2:701470686,contact_email:null,invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:4,proximity_to_social_amenities:4,location_total:8,location_rank:"MAYBE",training_room_size:4,washrooms:4,seating_chairs:4,tables:4,storage_room:4,facility_total:20,facility_rank:"MAYBE",building_compound_security:4,lockable_training_rooms:4,handwashing_stations:4,security_personnel:4,safety_total:16,safety_rank:"MAYBE",cleanliness_flow_quality:3,washroom_cleanliness:4,ventilation:4,lighting:4,roof_condition:4,outdoor_space:4,convenience_total:23,convenience_rank:"MAYBE",assessor_notes:null,_venue_gps_latitude:0.814561,_venue_gps_longitude:33.609358,overall_score:67},
+  {district:"bugiri",subcounty:"kapyanga",parish:"bugubo",village:"muyemu",venue_name:"Muyemu Primary School",venue_category:"education_adjacent",venue_type:"teacher_training_college",contractor:"Joseph",contact_name:"Ochieng Stephen",contact_phone1:785328840,contact_phone2:752839812,contact_email:"ochiengstep2019@gmail.com",invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:4,proximity_to_social_amenities:4,location_total:8,location_rank:"MAYBE",training_room_size:5,washrooms:5,seating_chairs:5,tables:4,storage_room:5,facility_total:24,facility_rank:"YES",building_compound_security:4,lockable_training_rooms:5,handwashing_stations:5,security_personnel:5,safety_total:19,safety_rank:"YES",cleanliness_flow_quality:4,washroom_cleanliness:4,ventilation:5,lighting:5,roof_condition:4,outdoor_space:5,convenience_total:27,convenience_rank:"YES",assessor_notes:"The venue has 2 learning rooms, Kitchen, Store, with enough compound space. It doesn't have power and is willing to provide a solar system.",_venue_gps_latitude:0.5485866,_venue_gps_longitude:33.7749922,overall_score:78},
+  {district:"bugiri",subcounty:"kapyanga",parish:"bugubo",village:"bugubo",venue_name:"Bugubo Primary School",venue_category:"education_adjacent",venue_type:"teacher_training_college",contractor:"Joseph",contact_name:"Male Doreen",contact_phone1:776371392,contact_phone2:702884865,contact_email:"maledoreen@gmail.com",invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:5,proximity_to_social_amenities:4,location_total:9,location_rank:"YES",training_room_size:5,washrooms:4,seating_chairs:4,tables:4,storage_room:4,facility_total:21,facility_rank:"MAYBE",building_compound_security:5,lockable_training_rooms:5,handwashing_stations:4,security_personnel:5,safety_total:19,safety_rank:"YES",cleanliness_flow_quality:4,washroom_cleanliness:4,ventilation:5,lighting:5,roof_condition:4,outdoor_space:5,convenience_total:27,convenience_rank:"YES",assessor_notes:"It's accessible and fenced. It will connect power from the nearby church.",_venue_gps_latitude:0.5551509,_venue_gps_longitude:33.7886073,overall_score:76},
+  {district:"bugweri",subcounty:"busembatia_town_council",parish:"kakoge_ward",village:"kakoge_b",venue_name:"Ambassadors of Life Church",venue_category:"faith_based",venue_type:"church_hall",contractor:"Godfrey",contact_name:"Pr Mukisa Abe",contact_phone1:753226609,contact_phone2:786756922,contact_email:null,invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:4,proximity_to_social_amenities:4,location_total:8,location_rank:"MAYBE",training_room_size:4,washrooms:4,seating_chairs:4,tables:4,storage_room:4,facility_total:20,facility_rank:"MAYBE",building_compound_security:3,lockable_training_rooms:4,handwashing_stations:4,security_personnel:1,safety_total:12,safety_rank:"NO",cleanliness_flow_quality:4,washroom_cleanliness:4,ventilation:4,lighting:4,roof_condition:3,outdoor_space:3,convenience_total:22,convenience_rank:"MAYBE",assessor_notes:"The church is good and can meet some requirements, though it is a one-classroom venue.",_venue_gps_latitude:0.784299,_venue_gps_longitude:33.628243,overall_score:62},
+  {district:"bugweri",subcounty:"buyanga",parish:"buwooya",village:"buwooya_b",venue_name:"Buyanga Primary School",venue_category:"schools",venue_type:"schools_Primary_Public",contractor:"Farid",contact_name:"Ngobi Charles Alex",contact_phone1:704039687,contact_phone2:771965160,contact_email:null,invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:5,proximity_to_social_amenities:4,location_total:9,location_rank:"YES",training_room_size:5,washrooms:5,seating_chairs:5,tables:5,storage_room:5,facility_total:25,facility_rank:"YES",building_compound_security:5,lockable_training_rooms:4,handwashing_stations:5,security_personnel:5,safety_total:19,safety_rank:"YES",cleanliness_flow_quality:4,washroom_cleanliness:4,ventilation:5,lighting:5,roof_condition:5,outdoor_space:5,convenience_total:28,convenience_rank:"YES",assessor_notes:"Two rooms available even during school days. Located on main road, centrally placed in parish. Hospitable administration. Enough latrines, vendor rooms, and cooking area. Friendly costs, excellent compound for games and sports.",_venue_gps_latitude:0.6399483,_venue_gps_longitude:33.6129767,overall_score:81},
+  {district:"bugiri",subcounty:"buwunga",parish:"bupala",village:"bupala_bupala",venue_name:"Bupala Primary School",venue_category:"community_public",venue_type:"community_hall",contractor:"Simon",contact_name:"Mudhugumbya Fred",contact_phone1:774229797,contact_phone2:753592801,contact_email:"mudhugumbyafred@gmail.com",invoice_pdf_URL:"https://kf.kobotoolbox.org/",transport_accessibility:5,proximity_to_social_amenities:5,location_total:10,location_rank:"YES",training_room_size:4,washrooms:5,seating_chairs:5,tables:5,storage_room:4,facility_total:23,facility_rank:"YES",building_compound_security:4,lockable_training_rooms:5,handwashing_stations:5,security_personnel:4,safety_total:18,safety_rank:"YES",cleanliness_flow_quality:5,washroom_cleanliness:4,ventilation:5,lighting:5,roof_condition:5,outdoor_space:5,convenience_total:29,convenience_rank:"YES",assessor_notes:"A conducive venue for bootcamps.",_venue_gps_latitude:0.54844,_venue_gps_longitude:33.656805,overall_score:80},
+  {district:"bugweri",subcounty:"buyanga",parish:"buwooya",village:"buyanga_a",venue_name:"Newlife Children Center Primary School",venue_category:"schools",venue_type:"schools_Primary_Public",contractor:"Farid",contact_name:"Wambi Andrew",contact_phone1:782237558,contact_phone2:754607536,contact_email:null,invoice_pdf_URL:null,transport_accessibility:4,proximity_to_social_amenities:3,location_total:7,location_rank:"MAYBE",training_room_size:4,washrooms:4,seating_chairs:4,tables:4,storage_room:4,facility_total:20,facility_rank:"MAYBE",building_compound_security:4,lockable_training_rooms:3,handwashing_stations:3,security_personnel:4,safety_total:14,safety_rank:"NO",cleanliness_flow_quality:4,washroom_cleanliness:4,ventilation:4,lighting:4,roof_condition:4,outdoor_space:3,convenience_total:23,convenience_rank:"MAYBE",assessor_notes:"Fenced with a gate and good rooms. Good latrines, strategically located. Compound good for games and sports. Has power and water supply.",_venue_gps_latitude:0.64136,_venue_gps_longitude:33.6292633,overall_score:64},
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let appData=[...SEED];
+let currentTab='overview';
+let autoRefreshTimer=null;
+let aiCache={};
+let lastSyncTime=null;
+let sheetURLCache='';
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+const fmt=s=>s?String(s).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'';
+const pct=(v,max)=>Math.round((v/max)*100);
+const CAT_COL={community_public:'#6366f1',faith_based:'#8b5cf6',private_enterprise:'#ec4899',schools:'#0ea5e9',education_adjacent:'#14b8a6'};
+
+function overallRank(v){
+  const rs=[v.location_rank,v.facility_rank,v.safety_rank,v.convenience_rank];
+  if(rs.filter(r=>r==='NO').length>=1) return 'NO';
+  if(rs.filter(r=>r==='YES').length===4) return 'YES';
+  return 'MAYBE';
+}
+
+function badge(rank){return`<span class="badge badge-${rank}">${rank}</span>`;}
+
+function miniBar(val,max,color,height=8){
+  return`<div class="bar-wrap" style="height:${height}px"><div class="bar-fill" style="width:${(val/max)*100}%;background:${color};height:${height}px"></div></div>`;
+}
+
+function scoreColor(p){return p>=75?'#16a34a':p>=60?'#d97706':'#dc2626';}
+
+// ─── TABS ──────────────────────────────────────────────────────────────────
+function switchTab(t){
+  currentTab=t;
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    const tabs=['overview','venues','qualitative','analysis','contacts'];
+    b.classList.toggle('active',tabs[i]===t);
+  });
+  renderContent();
+}
+
+// ─── CONNECTION PANEL ──────────────────────────────────────────────────────
+function toggleConnect(){
+  const p=document.getElementById('connect-panel');
+  const b=document.getElementById('connect-toggle-btn');
+  const open=p.classList.toggle('open');
+  b.classList.toggle('active',open);
+}
+
+function setSyncStatus(msg,ok){
+  const el=document.getElementById('sync-status');
+  el.textContent=msg;
+  el.className='status-msg '+(ok?'status-ok':'status-err');
+}
+
+function updateNavSub(){
+  const sub=document.getElementById('nav-sub');
+  let text=`${appData.length} venues`;
+  if(lastSyncTime) text+=` · Synced ${lastSyncTime.toLocaleTimeString()}`;
+  else text+=' · Demo data';
+  sub.textContent=text;
+}
+
+// ─── CSV PARSER ────────────────────────────────────────────────────────────
+function parseCSVLine(line){
+  const r=[];let cur='',inQ=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
+    else if(ch===','&&!inQ){r.push(cur.trim());cur='';}
+    else cur+=ch;
+  }
+  r.push(cur.trim());return r;
+}
+
+function normH(h){return h.replace(/^\uFEFF/,'').replace(/"/g,'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');}
+
+const ALIASES={
+  venue_name:['venue_name','venuename','name','venue'],
+  district:['district'],subcounty:['subcounty','sub_county'],
+  parish:['parish'],village:['village'],
+  venue_category:['venue_category','venuecategory','category'],
+  venue_type:['venue_type','venuetype','type'],
+  contractor:['contractor','assessor'],
+  contact_name:['contact_name','contactname','contact'],
+  contact_phone1:['contact_phone1','phone1','phone','contactphone1'],
+  contact_phone2:['contact_phone2','phone2','contactphone2'],
+  contact_email:['contact_email','email'],
+  invoice_pdf_URL:['invoice_pdf_url','invoice_url'],
+  transport_accessibility:['transport_accessibility','transport'],
+  proximity_to_social_amenities:['proximity_to_social_amenities','proximity'],
+  location_total:['location_total'],location_rank:['location_rank'],
+  training_room_size:['training_room_size','room_size'],
+  washrooms:['washrooms'],seating_chairs:['seating_chairs','seating','chairs'],
+  tables:['tables'],storage_room:['storage_room','storage'],
+  facility_total:['facility_total'],facility_rank:['facility_rank'],
+  building_compound_security:['building_compound_security','compound_security'],
+  lockable_training_rooms:['lockable_training_rooms','lockable'],
+  handwashing_stations:['handwashing_stations','handwashing'],
+  security_personnel:['security_personnel','personnel'],
+  safety_total:['safety_total'],safety_rank:['safety_rank'],
+  cleanliness_flow_quality:['cleanliness_flow_quality','cleanliness'],
+  washroom_cleanliness:['washroom_cleanliness'],ventilation:['ventilation'],
+  lighting:['lighting'],roof_condition:['roof_condition','roof'],
+  outdoor_space:['outdoor_space','outdoor'],
+  convenience_total:['convenience_total'],convenience_rank:['convenience_rank'],
+  assessor_notes:['assessor_notes','notes','comments'],
+  _venue_gps_latitude:['_venue_gps_latitude','latitude','lat'],
+  _venue_gps_longitude:['_venue_gps_longitude','longitude','lng','lon'],
+};
+const HMAP={};Object.entries(ALIASES).forEach(([c,as])=>as.forEach(a=>{HMAP[normH(a)]=c;}));
+
+function parseCSV(text){
+  const clean=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const lines=clean.split('\n').filter(l=>l.trim());
+  if(lines.length<2)throw new Error('CSV has fewer than 2 rows.');
+  let hi=0;
+  for(let i=0;i<Math.min(5,lines.length);i++){
+    if(parseCSVLine(lines[i]).map(normH).some(c=>HMAP[c])){hi=i;break;}
+  }
+  const rawH=parseCSVLine(lines[hi]).map(normH);
+  const colMap=rawH.map(h=>HMAP[h]||null);
+  const rows=[];
+  for(let i=hi+1;i<lines.length;i++){
+    const vals=parseCSVLine(lines[i]);
+    const obj={};
+    colMap.forEach((c,idx)=>{
+      if(!c)return;
+      const raw=vals[idx]!==undefined?vals[idx].replace(/^"|"$/g,'').trim():'';
+      obj[c]=(raw!==''&&!isNaN(raw))?parseFloat(raw):(raw===''?null:raw);
+    });
+    const nm=obj.venue_name;
+    if(!nm||String(nm).trim()==='')continue;
+    obj.venue_name=String(nm).trim();
+    obj.overall_score=(obj.location_total||0)+(obj.facility_total||0)+(obj.safety_total||0)+(obj.convenience_total||0);
+    rows.push(obj);
+  }
+  return rows;
+}
+
+// ─── GOOGLE SHEETS FETCH ───────────────────────────────────────────────────
+function extractSheetId(url){const m=url.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);return m?m[1]:null;}
+function extractGid(url){const m=url.match(/[#&?]gid=(\d+)/);return m?m[1]:'0';}
+
+function gSheetRowsToData(headers,rows){
+  const normH2=headers.map(normH);
+  const colMap=normH2.map(h=>HMAP[h]||null);
+  return rows.map(rv=>{
+    const obj={};
+    colMap.forEach((c,idx)=>{
+      if(!c)return;
+      const raw=(rv[idx]!==undefined?String(rv[idx]):'').trim();
+      obj[c]=(raw!==''&&!isNaN(raw))?parseFloat(raw):(raw===''?null:raw);
+    });
+    const nm=obj.venue_name;
+    if(!nm||String(nm).trim()==='')return null;
+    obj.venue_name=String(nm).trim();
+    obj.overall_score=(obj.location_total||0)+(obj.facility_total||0)+(obj.safety_total||0)+(obj.convenience_total||0);
+    return obj;
+  }).filter(Boolean);
+}
+
+async function fetchSheet(){
+  const url=document.getElementById('sheet-url').value.trim();
+  sheetURLCache=url;
+  if(!url.includes('docs.google.com/spreadsheets')){
+    setSyncStatus('❌ That does not look like a Google Sheets URL. It should contain docs.google.com/spreadsheets/d/…',false);
+    return;
+  }
+  const btn=document.getElementById('fetch-btn');
+  btn.disabled=true;btn.textContent='⏳ Fetching…';
+  setSyncStatus('','');
+  const id=extractSheetId(url),gid=extractGid(url);
+  if(!id){setSyncStatus('❌ Could not find Spreadsheet ID in URL.',false);btn.disabled=false;btn.textContent='⚡ Fetch Now';return;}
+
+  // Try GViz first
+  try{
+    const gvizUrl=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&gid=${gid}`;
+    const res=await fetch(gvizUrl);
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const raw=await res.text();
+    const jsonStr=raw.replace(/^\/\*[\s\S]*?\*\/\s*/,'').replace(/^google\.visualization\.Query\.setResponse\(/,'').replace(/\);?\s*$/,'');
+    const gviz=JSON.parse(jsonStr);
+    const table=gviz&&gviz.table;
+    if(!table)throw new Error('No table — is the sheet shared publicly?');
+    const headers=(table.cols||[]).map(c=>String(c.label||c.id||''));
+    const rows=(table.rows||[]).map(r=>(r.c||[]).map(cell=>(!cell||cell.v===null||cell.v===undefined)?'':String(cell.v)));
+    const parsed=gSheetRowsToData(headers,rows);
+    if(!parsed.length)throw new Error(`0 venue rows parsed. Headers found: ${headers.slice(0,6).join(', ')}`);
+    appData=parsed;aiCache={};lastSyncTime=new Date();
+    setSyncStatus(`✅ ${parsed.length} venues loaded via GViz API (${lastSyncTime.toLocaleTimeString()})`,true);
+    updateNavSub();renderContent();
+    setupAutoRefresh();
+  } catch(e1){
+    // Fallback: published CSV export
+    try{
+      const pubUrl=`https://docs.google.com/spreadsheets/d/${id}/pub?output=csv&gid=${gid}`;
+      const r2=await fetch(pubUrl);
+      if(!r2.ok)throw new Error(`HTTP ${r2.status}`);
+      const csv=await r2.text();
+      if(csv.startsWith('<!'))throw new Error('Got HTML login page — sheet is not publicly shared.');
+      const parsed2=parseCSV(csv);
+      if(!parsed2.length)throw new Error('0 rows parsed from CSV.');
+      appData=parsed2;aiCache={};lastSyncTime=new Date();
+      setSyncStatus(`✅ ${parsed2.length} venues loaded via Published CSV (${lastSyncTime.toLocaleTimeString()})`,true);
+      updateNavSub();renderContent();
+      setupAutoRefresh();
+    } catch(e2){
+      setSyncStatus(`❌ Failed to load sheet.\n\nGViz error: ${e1.message}\nCSV fallback: ${e2.message}\n\n💡 Fix: In Google Sheets click Share → General access → Anyone with the link → Viewer → Save`,false);
+    }
+  }
+  btn.disabled=false;btn.textContent='⚡ Fetch Now';
+}
+
+async function testFetchSheet(){
+  const url=document.getElementById('sheet-url').value.trim();
+  if(!url){setSyncStatus('❌ Please enter a URL first.',false);return;}
+  setSyncStatus('🔍 Testing connection…','');
+  const id=extractSheetId(url);
+  if(!id){setSyncStatus('❌ No Spreadsheet ID found in URL.',false);return;}
+  try{
+    const r=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&gid=0`);
+    setSyncStatus(r.ok?`✅ Connection successful (HTTP ${r.status}) — sheet is reachable. Click Fetch Now to load data.`:`⚠️ HTTP ${r.status} — sheet may not be publicly shared.`,r.ok);
+  } catch(e){setSyncStatus(`❌ Network error: ${e.message}`,false);}
+}
+
+function setupAutoRefresh(){
+  if(autoRefreshTimer)clearInterval(autoRefreshTimer);
+  if(!document.getElementById('auto-refresh').checked||!sheetURLCache)return;
+  const secs=parseInt(document.getElementById('refresh-interval').value)||60;
+  autoRefreshTimer=setInterval(()=>fetchSheet(),secs*1000);
+}
+document.getElementById('auto-refresh').addEventListener('change',setupAutoRefresh);
+
+function handleCSV(input){
+  const file=input.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const parsed=parseCSV(e.target.result);
+      if(!parsed.length)throw new Error('No venue rows found.');
+      appData=parsed;aiCache={};lastSyncTime=new Date();
+      setSyncStatus(`✅ ${parsed.length} venues loaded from CSV: ${file.name}`,true);
+      updateNavSub();renderContent();
+    }catch(err){setSyncStatus(`❌ ${err.message}`,false);}
+  };
+  r.readAsText(file);
+}
+
+function showPasteModal(){document.getElementById('paste-overlay').style.display='flex';}
+function processPastedCSV(){
+  const txt=document.getElementById('csv-paste-area').value.trim();
+  if(!txt){alert('Please paste some CSV content.');return;}
+  try{
+    const parsed=parseCSV(txt);
+    if(!parsed.length)throw new Error('No rows parsed.');
+    appData=parsed;aiCache={};lastSyncTime=new Date();
+    setSyncStatus(`✅ ${parsed.length} venues loaded from pasted CSV.`,true);
+    document.getElementById('paste-overlay').style.display='none';
+    updateNavSub();renderContent();
+  }catch(err){alert('Error: '+err.message);}
+}
+
+function resetToSeed(){
+  appData=[...SEED];aiCache={};lastSyncTime=null;
+  setSyncStatus('','');updateNavSub();renderContent();
+}
+
+// ─── AI QUALITATIVE VIA CLAUDE API ─────────────────────────────────────────
+async function getAIAnalysis(venue, containerId){
+  const key=venue.venue_name;
+  if(aiCache[key]){
+    document.getElementById(containerId).innerHTML=formatAIResponse(aiCache[key]);
+    return;
+  }
+  const el=document.getElementById(containerId);
+  el.innerHTML=`<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div><span style="margin-left:6px">Claude AI is analysing this venue…</span></div>`;
+
+  const prompt=`You are an expert venue assessor for training and capacity-building programmes in Uganda.
+
+Analyse this venue based on its assessment data and provide a concise qualitative report:
+
+Venue: ${venue.venue_name}
+District: ${venue.district} | Subcounty: ${venue.subcounty}
+Category: ${venue.venue_category} | Type: ${venue.venue_type}
+Assessor: ${venue.contractor}
+
+SCORES:
+- Location: ${venue.location_total}/10 (Transport: ${venue.transport_accessibility}/5, Amenities: ${venue.proximity_to_social_amenities}/5) → Rank: ${venue.location_rank}
+- Facility: ${venue.facility_total}/25 (Room size: ${venue.training_room_size}/5, Washrooms: ${venue.washrooms}/5, Chairs: ${venue.seating_chairs}/5, Tables: ${venue.tables}/5, Storage: ${venue.storage_room}/5) → Rank: ${venue.facility_rank}
+- Safety: ${venue.safety_total}/20 (Compound security: ${venue.building_compound_security}/5, Lockable rooms: ${venue.lockable_training_rooms}/5, Handwashing: ${venue.handwashing_stations}/5, Personnel: ${venue.security_personnel}/5) → Rank: ${venue.safety_rank}
+- Convenience: ${venue.convenience_total}/30 (Cleanliness: ${venue.cleanliness_flow_quality}/5, WC cleanliness: ${venue.washroom_cleanliness}/5, Ventilation: ${venue.ventilation}/5, Lighting: ${venue.lighting}/5, Roof: ${venue.roof_condition}/5, Outdoor: ${venue.outdoor_space}/5) → Rank: ${venue.convenience_rank}
+- Overall: ${venue.overall_score}/85 (${Math.round(venue.overall_score/85*100)}%)
+
+Assessor field notes: "${venue.assessor_notes||'No notes provided.'}"
+
+Provide your response in this EXACT format (no markdown, no extra text):
+
+SUMMARY: [2-sentence executive summary of the venue's suitability]
+
+STRENGTHS:
+- [strength 1]
+- [strength 2]
+- [strength 3]
+
+CONCERNS:
+- [concern 1]
+- [concern 2]
+
+RECOMMENDATIONS:
+- [recommendation 1]
+- [recommendation 2]
+- [recommendation 3]
+
+VERDICT: [YES/MAYBE/NO] - [one sentence justification]`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const text=(data.content||[]).map(b=>b.type==='text'?b.text:'').join('');
+    aiCache[key]=text;
+    el.innerHTML=formatAIResponse(text);
+  } catch(err){
+    el.innerHTML=`<div style="color:#dc2626;font-size:13px">⚠️ AI analysis unavailable: ${err.message}</div>`;
+  }
+}
+
+function formatAIResponse(text){
+  if(!text)return'<span style="color:#94a3b8">No response.</span>';
+  let html='';
+  const lines=text.split('\n');
+  let inList=null;
+  const closeList=()=>{if(inList){html+='</div>';inList=null;}};
+  lines.forEach(line=>{
+    line=line.trim();if(!line)return;
+    if(line.startsWith('SUMMARY:')){
+      closeList();
+      html+=`<div style="font-style:italic;color:#1e1b4b;font-size:13px;background:#f0f4ff;border-radius:10px;padding:10px 14px;margin-bottom:12px;border-left:3px solid #6366f1;line-height:1.7">${line.replace('SUMMARY:','').trim()}</div>`;
+    } else if(line.startsWith('STRENGTHS:')){
+      closeList();html+=`<div style="font-weight:800;font-size:12px;color:#15803d;margin:12px 0 6px">✅ Strengths</div><div>`;inList='str';
+    } else if(line.startsWith('CONCERNS:')){
+      closeList();html+=`<div style="font-weight:800;font-size:12px;color:#b45309;margin:12px 0 6px">⚠️ Concerns</div><div>`;inList='con';
+    } else if(line.startsWith('RECOMMENDATIONS:')){
+      closeList();html+=`<div style="font-weight:800;font-size:12px;color:#1d4ed8;margin:12px 0 6px">💡 Recommendations</div><div>`;inList='rec';
+    } else if(line.startsWith('VERDICT:')){
+      closeList();
+      const v=line.replace('VERDICT:','').trim();
+      const isY=v.startsWith('YES'),isN=v.startsWith('NO');
+      const bg=isY?'#f0fdf4':isN?'#fff1f2':'#fffbeb';
+      const col=isY?'#16a34a':isN?'#dc2626':'#d97706';
+      html+=`<div style="margin-top:14px;background:${bg};border:2px solid ${col}33;border-radius:12px;padding:12px 16px;font-weight:800;font-size:13px;color:${col}">🏁 Verdict: ${v}</div>`;
+    } else if(line.startsWith('-')&&inList){
+      const txt=line.replace(/^-\s*/,'');
+      const cls=inList==='str'?'q-str':inList==='con'?'q-con':'q-rec';
+      const icon=inList==='str'?'✓':inList==='con'?'!':'→';
+      html+=`<div class="q-item ${cls}"><span style="flex-shrink:0;font-weight:700">${icon}</span><span>${txt}</span></div>`;
+    }
+  });
+  closeList();
+  return html||`<div style="font-size:13px;color:#334155;line-height:1.7">${text}</div>`;
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────────
+function renderContent(){
+  const el=document.getElementById('content');
+  if(currentTab==='overview') el.innerHTML=renderOverview();
+  else if(currentTab==='venues') el.innerHTML=renderVenues();
+  else if(currentTab==='qualitative') el.innerHTML=renderQualitative();
+  else if(currentTab==='analysis') el.innerHTML=renderAnalysis();
+  else if(currentTab==='contacts') el.innerHTML=renderContacts();
+}
+
+// ── OVERVIEW ────────────────────────────────────────────────────────────────
+function renderOverview(){
+  const yes=appData.filter(v=>overallRank(v)==='YES').length;
+  const maybe=appData.filter(v=>overallRank(v)==='MAYBE').length;
+  const no=appData.filter(v=>overallRank(v)==='NO').length;
+  const avg=appData.reduce((s,v)=>s+v.overall_score,0)/(appData.length||1);
+
+  // District breakdown
+  const byDist={};
+  appData.forEach(v=>{if(!byDist[v.district])byDist[v.district]=[];byDist[v.district].push(v);});
+
+  let distCards='';
+  Object.entries(byDist).forEach(([dist,vs])=>{
+    const aS=vs.reduce((s,v)=>s+v.overall_score,0)/vs.length;
+    const y=vs.filter(v=>overallRank(v)==='YES').length;
+    const m=vs.filter(v=>overallRank(v)==='MAYBE').length;
+    const n=vs.filter(v=>overallRank(v)==='NO').length;
+    const cats=[['Location','location_total',10,'#6366f1'],['Facility','facility_total',25,'#0ea5e9'],['Safety','safety_total',20,'#10b981'],['Convenience','convenience_total',30,'#f59e0b']];
+    let bars='';
+    cats.forEach(([l,k,mx,c])=>{
+      const a=vs.reduce((s,v)=>s+(v[k]||0),0)/vs.length;
+      bars+=`<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:2px"><span>${l}</span><span style="color:${c};font-weight:700">${a.toFixed(1)}/${mx}</span></div>${miniBar(a,mx,c,8)}</div>`;
+    });
+    distCards+=`<div class="section-card">
+      <div style="font-weight:900;font-size:16px;color:#0f172a;text-transform:capitalize;margin-bottom:2px">${dist}</div>
+      <div style="color:#94a3b8;font-size:12px;margin-bottom:12px">${vs.length} venues · Avg ${Math.round(aS/85*100)}%</div>
+      <div style="display:flex;gap:10px;margin-bottom:14px">
+        <div style="flex:1;background:#dcfce7;border-radius:10px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:#16a34a">${y}</div><div style="font-size:10px;color:#16a34a;font-weight:700">YES</div></div>
+        <div style="flex:1;background:#fef3c7;border-radius:10px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:#d97706">${m}</div><div style="font-size:10px;color:#d97706;font-weight:700">MAYBE</div></div>
+        <div style="flex:1;background:#fee2e2;border-radius:10px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:#dc2626">${n}</div><div style="font-size:10px;color:#dc2626;font-weight:700">NO</div></div>
+      </div>${bars}
+    </div>`;
+  });
+
+  // Top 3
+  const top3=[...appData].sort((a,b)=>b.overall_score-a.overall_score).slice(0,3);
+  const medals=['🥇','🥈','🥉'];
+  const topBg=['linear-gradient(135deg,#fffbeb,#fef3c7)','#f8fafc','#f8fafc'];
+  const topBorder=['#f59e0b','#94a3b8','#b45309'];
+  let topCards='';
+  top3.forEach((v,i)=>{
+    const p=pct(v.overall_score,85);
+    topCards+=`<div onclick="openModal('${v.venue_name.replace(/'/g,"\\'")}') " style="border:2px solid ${topBorder[i]}33;border-radius:14px;padding:16px;background:${topBg[i]};cursor:pointer;transition:transform .15s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+      <div style="font-size:26px;margin-bottom:6px">${medals[i]}</div>
+      <div style="font-weight:800;font-size:14px;color:#0f172a;margin-bottom:2px">${v.venue_name}</div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:8px">${fmt(v.district)} · ${Math.round(v.overall_score/85*100)}%</div>
+      ${miniBar(v.overall_score,85,['#f59e0b','#64748b','#b45309'][i],8)}
+    </div>`;
+  });
+
+  return`
+  <div class="kpis">
+    <div class="kpi" style="border-left:4px solid #6366f1"><div class="kpi-label">🏛 Total Venues</div><div class="kpi-val">${appData.length}</div><div class="kpi-sub">Across all districts</div></div>
+    <div class="kpi" style="border-left:4px solid #16a34a"><div class="kpi-label">✅ Approved</div><div class="kpi-val">${yes}</div><div class="kpi-sub">${pct(yes,appData.length)}% pass rate</div></div>
+    <div class="kpi" style="border-left:4px solid #d97706"><div class="kpi-label">⚠️ Pending</div><div class="kpi-val">${maybe}</div><div class="kpi-sub">Needs review</div></div>
+    <div class="kpi" style="border-left:4px solid #dc2626"><div class="kpi-label">❌ Rejected</div><div class="kpi-val">${no}</div><div class="kpi-sub">Did not qualify</div></div>
+    <div class="kpi" style="border-left:4px solid #0ea5e9"><div class="kpi-label">📈 Avg Score</div><div class="kpi-val">${Math.round(avg/85*100)}%</div><div class="kpi-sub">${avg.toFixed(1)}/85 pts</div></div>
+  </div>
+  <div class="dist-grid">${distCards}</div>
+  <div class="section-card">
+    <div class="section-title">🏆 Top Performing Venues</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">${topCards}</div>
+  </div>`;
+}
+
+// ── VENUES ──────────────────────────────────────────────────────────────────
+function renderVenues(filter={}){
+  const search=(filter.search||'').toLowerCase();
+  const fDist=filter.district||'All';
+  const fRank=filter.rank||'All';
+  const fCat=filter.cat||'All';
+  const sortBy=filter.sort||'overall_score';
+
+  const districts=['All',...new Set(appData.map(d=>d.district))];
+  const cats=['All',...new Set(appData.map(d=>d.venue_category))];
+
+  let filtered=appData.filter(v=>{
+    const ms=!search||[v.venue_name,v.district,v.subcounty,v.contact_name].some(f=>f?.toLowerCase().includes(search));
+    const md=fDist==='All'||v.district===fDist;
+    const mr=fRank==='All'||overallRank(v)===fRank;
+    const mc=fCat==='All'||v.venue_category===fCat;
+    return ms&&md&&mr&&mc;
+  }).sort((a,b)=>{
+    if(sortBy==='overall_score')return b.overall_score-a.overall_score;
+    if(sortBy==='venue_name')return a.venue_name.localeCompare(b.venue_name);
+    if(sortBy==='district')return a.district.localeCompare(b.district);
+    return 0;
+  });
+
+  let distOpts=districts.map(d=>`<option value="${d}" ${fDist===d?'selected':''}>${d==='All'?'All Districts':fmt(d)}</option>`).join('');
+  let catOpts=cats.map(c=>`<option value="${c}" ${fCat===c?'selected':''}>${c==='All'?'All Categories':fmt(c)}</option>`).join('');
+
+  let cards=filtered.map(v=>{
+    const rank=overallRank(v);const p=pct(v.overall_score,85);
+    const col=CAT_COL[v.venue_category]||'#6366f1';
+    const bars=[['Loc',v.location_total,10,'#6366f1'],['Fac',v.facility_total,25,'#0ea5e9'],['Safe',v.safety_total,20,'#10b981'],['Conv',v.convenience_total,30,'#f59e0b']].map(([l,val,mx,c])=>`
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-size:10px;color:#94a3b8;width:32px;flex-shrink:0">${l}</span>
+        ${miniBar(val,mx,c)}
+        <span style="font-size:10px;font-weight:700;color:${c};width:26px;text-align:right">${val}/${mx}</span>
+      </div>`).join('');
+    return`<div class="venue-card" onclick="openModal('${v.venue_name.replace(/'/g,"\\'")}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div style="flex:1;padding-right:8px">
+          <div style="font-weight:800;font-size:14px;color:#0f172a;line-height:1.3;margin-bottom:2px">${v.venue_name}</div>
+          <div style="font-size:11px;color:#94a3b8">${fmt(v.district)} · ${fmt(v.subcounty)}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          ${badge(rank)}
+          <span style="font-weight:900;font-size:20px;color:${scoreColor(p)}">${p}%</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="background:${col}18;color:${col};font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px">${fmt(v.venue_category)}</span>
+        <span style="background:#f1f5f9;color:#64748b;font-size:11px;padding:2px 8px;border-radius:99px">${fmt(v.venue_type)}</span>
+      </div>
+      ${bars}
+      <div style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:right;font-weight:600">Click for full AI analysis →</div>
+    </div>`;
+  }).join('');
+
+  if(!filtered.length) cards=`<div style="grid-column:1/-1;text-align:center;padding:60px;color:#94a3b8"><div style="font-size:40px">🔍</div><div style="font-weight:700;margin-top:8px">No venues match filters</div></div>`;
+
+  return`
+  <div class="filters">
+    <input class="filter-input" style="flex:2;min-width:160px" placeholder="🔍 Search venues…" value="${filter.search||''}" oninput="rerenderVenues(this,'search')"/>
+    <select class="filter-input" onchange="rerenderVenues(this,'district')">${distOpts}</select>
+    <select class="filter-input" onchange="rerenderVenues(this,'cat')">${catOpts}</select>
+    <select class="filter-input" onchange="rerenderVenues(this,'rank')">
+      <option value="All" ${fRank==='All'?'selected':''}>All Results</option>
+      <option value="YES" ${fRank==='YES'?'selected':''}>✅ YES only</option>
+      <option value="MAYBE" ${fRank==='MAYBE'?'selected':''}>⚠️ MAYBE only</option>
+      <option value="NO" ${fRank==='NO'?'selected':''}>❌ NO only</option>
+    </select>
+    <select class="filter-input" onchange="rerenderVenues(this,'sort')">
+      <option value="overall_score" ${sortBy==='overall_score'?'selected':''}>Sort: Score ↓</option>
+      <option value="venue_name" ${sortBy==='venue_name'?'selected':''}>Sort: Name A–Z</option>
+      <option value="district" ${sortBy==='district'?'selected':''}>Sort: District</option>
+    </select>
+    <span style="font-size:12px;color:#94a3b8;font-weight:600">${filtered.length} results</span>
+  </div>
+  <div class="cards-grid">${cards}</div>`;
+}
+
+// State for venue filters
+let venueFilter={search:'',district:'All',rank:'All',cat:'All',sort:'overall_score'};
+function rerenderVenues(el,key){
+  venueFilter[key]=el.value;
+  document.getElementById('content').innerHTML=renderVenues(venueFilter);
+}
+
+// ── QUALITATIVE ─────────────────────────────────────────────────────────────
+function renderQualitative(){
+  const sorted=[...appData].sort((a,b)=>b.overall_score-a.overall_score);
+  let html=`<div class="section-card" style="background:linear-gradient(135deg,#f5f3ff,#eff6ff);border:1px solid #c4b5fd">
+    <div style="font-weight:800;font-size:14px;color:#6d28d9;margin-bottom:4px">🧠 AI-Powered Qualitative Site Analysis</div>
+    <div style="font-size:13px;color:#3730a3">Each venue's qualitative report is generated by Claude AI based on assessment scores and field notes. Click "Generate AI Report" to analyse any venue.</div>
+  </div>`;
+
+  sorted.forEach(v=>{
+    const rank=overallRank(v);const p=pct(v.overall_score,85);
+    const col=CAT_COL[v.venue_category]||'#6366f1';
+    const safeKey=v.venue_name.replace(/'/g,"\\'");
+    const aiId='ai-'+v.venue_name.replace(/[^a-z0-9]/gi,'-');
+    html+=`<div class="section-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:15px;color:#0f172a">${v.venue_name}</div>
+          <div style="font-size:11px;color:#94a3b8">${fmt(v.district)} · ${fmt(v.subcounty)} · <span style="color:${col};font-weight:600">${fmt(v.venue_category)}</span></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          ${badge(rank)}
+          <span style="font-weight:900;font-size:18px;color:${scoreColor(p)}">${p}%</span>
+          <button class="ai-btn" onclick="getAIAnalysis(appData.find(v=>v.venue_name==='${safeKey}'),'${aiId}')">🤖 Generate AI Report</button>
+          <button onclick="openModal('${safeKey}')" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700">Full Detail →</button>
+        </div>
+      </div>
+      <div class="ai-panel">
+        <div class="ai-title">🧠 AI Assessment Report</div>
+        <div id="${aiId}" class="ai-content">
+          <span style="color:#94a3b8;font-size:13px">Click "Generate AI Report" to get a real-time AI-powered analysis of this venue.</span>
+        </div>
+      </div>
+      ${v.assessor_notes?`<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-top:10px"><div style="font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">📝 Assessor Field Notes</div><div style="font-size:13px;color:#334155;line-height:1.7">${v.assessor_notes}</div></div>`:''}
+    </div>`;
+  });
+  return html;
+}
+
+// ── ANALYSIS ─────────────────────────────────────────────────────────────────
+function renderAnalysis(){
+  const sorted=[...appData].sort((a,b)=>b.overall_score-a.overall_score);
+  let rows=sorted.map((v,i)=>{
+    const rank=overallRank(v);const p=pct(v.overall_score,85);
+    return`<tr onclick="openModal('${v.venue_name.replace(/'/g,"\\'")}')">
+      <td style="font-weight:700;color:#6366f1">#${i+1}</td>
+      <td style="font-weight:700;color:#334155">${v.venue_name}</td>
+      <td style="text-transform:capitalize">${v.district}</td>
+      <td><div style="display:flex;align-items:center;gap:5px"><span style="font-weight:700;color:#6366f1">${v.location_total}</span>${badge(v.location_rank)}</div></td>
+      <td><div style="display:flex;align-items:center;gap:5px"><span style="font-weight:700;color:#0ea5e9">${v.facility_total}</span>${badge(v.facility_rank)}</div></td>
+      <td><div style="display:flex;align-items:center;gap:5px"><span style="font-weight:700;color:#10b981">${v.safety_total}</span>${badge(v.safety_rank)}</div></td>
+      <td><div style="display:flex;align-items:center;gap:5px"><span style="font-weight:700;color:#f59e0b">${v.convenience_total}</span>${badge(v.convenience_rank)}</div></td>
+      <td><span style="font-weight:900;color:#0f172a">${v.overall_score}</span></td>
+      <td><span style="font-weight:900;color:${scoreColor(p)}">${p}%</span></td>
+      <td>${badge(rank)}</td>
+    </tr>`;
+  }).join('');
+
+  // Sub-score bars
+  const metrics=[
+    ['📍 Location',[['Transport',`transport_accessibility`,5,'#6366f1'],['Amenities','proximity_to_social_amenities',5,'#818cf8']]],
+    ['🏗 Facility',[['Room Size','training_room_size',5,'#0ea5e9'],['Washrooms','washrooms',5,'#38bdf8'],['Chairs','seating_chairs',5,'#7dd3fc'],['Tables','tables',5,'#bae6fd'],['Storage','storage_room',5,'#0284c7']]],
+    ['🛡 Safety',[['Compound Security','building_compound_security',5,'#10b981'],['Lockable Rooms','lockable_training_rooms',5,'#34d399'],['Handwashing','handwashing_stations',5,'#6ee7b7'],['Personnel','security_personnel',5,'#059669']]],
+    ['✨ Convenience',[['Cleanliness','cleanliness_flow_quality',5,'#f59e0b'],['WC Clean','washroom_cleanliness',5,'#fbbf24'],['Ventilation','ventilation',5,'#fcd34d'],['Lighting','lighting',5,'#fde68a'],['Roof','roof_condition',5,'#d97706'],['Outdoor','outdoor_space',5,'#b45309']]],
+  ];
+  let subScoreHtml='';
+  metrics.forEach(([secLabel,mets])=>{
+    let mHtml='';
+    mets.forEach(([label,key,max,col])=>{
+      const vsSorted=[...appData].sort((a,b)=>(b[key]||0)-(a[key]||0));
+      let barsHtml=vsSorted.map(v=>`
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+          <div style="width:150px;font-size:10px;color:#64748b;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0">${v.venue_name}</div>
+          <div style="flex:1;background:#f1f5f9;border-radius:99px;height:10px;overflow:hidden"><div style="width:${((v[key]||0)/max)*100}%;height:100%;background:${col};border-radius:99px"></div></div>
+          <span style="font-size:10px;font-weight:700;color:${col};width:22px;text-align:right">${v[key]||0}</span>
+        </div>`).join('');
+      mHtml+=`<div style="margin-bottom:12px"><div style="font-weight:600;font-size:11px;color:#94a3b8;margin-bottom:5px">${label}</div>${barsHtml}</div>`;
+    });
+    subScoreHtml+=`<div style="margin-bottom:20px"><div style="font-weight:700;font-size:13px;color:#475569;margin-bottom:10px;padding:6px 0;border-bottom:1px solid #f1f5f9">${secLabel}</div>${mHtml}</div>`;
+  });
+
+  return`
+  <div class="section-card" style="overflow-x:auto">
+    <div class="section-title">Full Scorecard Comparison</div>
+    <table>
+      <thead><tr><th>#</th><th>Venue</th><th>District</th><th>Loc /10</th><th>Fac /25</th><th>Safe /20</th><th>Conv /30</th><th>Total</th><th>%</th><th>Result</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>
+  <div class="section-card">
+    <div class="section-title">Sub-Score Breakdown (all venues)</div>
+    ${subScoreHtml}
+  </div>`;
+}
+
+// ── CONTACTS ─────────────────────────────────────────────────────────────────
+function renderContacts(){
+  const rows=appData.map((v,i)=>{
+    const rank=overallRank(v);
+    return`<tr onclick="openModal('${v.venue_name.replace(/'/g,"\\'")}')">
+      <td style="font-weight:700;color:#94a3b8">${i+1}</td>
+      <td style="font-weight:700;color:#334155;text-decoration:underline;text-decoration-color:#c7d2fe">${v.venue_name}</td>
+      <td style="text-transform:capitalize">${v.district}</td>
+      <td style="font-weight:600;color:#0f172a">${v.contact_name||'—'}</td>
+      <td><a href="tel:${v.contact_phone1}" onclick="event.stopPropagation()" style="color:#6366f1;font-weight:700">${v.contact_phone1||'—'}</a></td>
+      <td style="color:#94a3b8">${v.contact_phone2||'—'}</td>
+      <td>${v.contact_email?`<a href="mailto:${v.contact_email}" onclick="event.stopPropagation()" style="color:#0ea5e9">${v.contact_email}</a>`:'<span style="color:#cbd5e1">—</span>'}</td>
+      <td>${v.invoice_pdf_URL?`<a href="${v.invoice_pdf_URL}" target="_blank" onclick="event.stopPropagation()" style="color:#16a34a;font-weight:700">📄 View</a>`:'<span style="color:#cbd5e1">—</span>'}</td>
+      <td>${badge(rank)}</td>
+    </tr>`;
+  }).join('');
+  return`<div class="section-card" style="overflow-x:auto">
+    <div class="section-title">Contact Directory — ${appData.length} venues</div>
+    <table>
+      <thead><tr><th>#</th><th>Venue</th><th>District</th><th>Contact</th><th>Phone 1</th><th>Phone 2</th><th>Email</th><th>Invoice</th><th>Result</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+// ─── MODAL ─────────────────────────────────────────────────────────────────
+let modalInnerTab='ai';
+
+function openModal(venueName){
+  const v=appData.find(x=>x.venue_name===venueName);if(!v)return;
+  modalInnerTab='ai';
+  renderModal(v);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e){if(e.target===document.getElementById('modal-overlay'))document.getElementById('modal-overlay').classList.remove('open');}
+function closeModalBtn(){document.getElementById('modal-overlay').classList.remove('open');}
+
+function renderModal(v){
+  const rank=overallRank(v);const p=pct(v.overall_score,85);
+  const col=CAT_COL[v.venue_category]||'#6366f1';
+  const sorted=[...appData].sort((a,b)=>b.overall_score-a.overall_score);
+  const pos=sorted.findIndex(x=>x.venue_name===v.venue_name)+1;
+  const avgAll=appData.reduce((s,x)=>s+x.overall_score,0)/appData.length;
+  const distVenues=appData.filter(x=>x.district===v.district);
+  const avgDist=distVenues.reduce((s,x)=>s+x.overall_score,0)/distVenues.length;
+  const aiId='modal-ai-'+v.venue_name.replace(/[^a-z0-9]/gi,'-');
+  const safeKey=v.venue_name.replace(/'/g,"\\'");
+
+  const iTabS=(t)=>`padding:7px 14px;border-radius:8px;font-weight:700;font-size:12px;border:none;transition:all .15s;cursor:pointer;${modalInnerTab===t?'background:#1e1b4b;color:#fff':'background:transparent;color:#64748b'}`;
+
+  let bodyHtml='';
+
+  // AI TAB
+  if(modalInnerTab==='ai'){
+    bodyHtml=`<div class="ai-panel">
+      <div class="ai-title">🧠 Claude AI Analysis</div>
+      <div id="${aiId}" class="ai-content">
+        <span style="color:#94a3b8;font-size:13px">Click below to generate a real-time AI-powered qualitative report for this venue.</span>
+      </div>
+      <button class="ai-btn" id="ai-modal-btn" onclick="getAIAnalysis(appData.find(v=>v.venue_name==='${safeKey}'),'${aiId}');document.getElementById('ai-modal-btn').disabled=true">🤖 Generate AI Report</button>
+    </div>
+    ${v.assessor_notes?`<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px">
+      <div style="font-weight:700;font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📝 Assessor Field Notes</div>
+      <div style="font-size:13px;color:#334155;line-height:1.7">${v.assessor_notes}</div>
+    </div>`:''}`;
+    // Auto-show cached
+    if(aiCache[v.venue_name]){
+      setTimeout(()=>{
+        const el=document.getElementById(aiId);
+        if(el){el.innerHTML=formatAIResponse(aiCache[v.venue_name]);document.getElementById('ai-modal-btn')&&(document.getElementById('ai-modal-btn').disabled=true);}
+      },50);
+    }
+  }
+
+  // SCORES TAB
+  if(modalInnerTab==='scores'){
+    const sections=[
+      ['📍 Location',v.location_total,10,v.location_rank,'#6366f1',[['Transport Accessibility',v.transport_accessibility,5],['Proximity to Amenities',v.proximity_to_social_amenities,5]]],
+      ['🏗 Facility',v.facility_total,25,v.facility_rank,'#0ea5e9',[['Training Room Size',v.training_room_size,5],['Washrooms',v.washrooms,5],['Seating/Chairs',v.seating_chairs,5],['Tables',v.tables,5],['Storage Room',v.storage_room,5]]],
+      ['🛡 Safety',v.safety_total,20,v.safety_rank,'#10b981',[['Building Security',v.building_compound_security,5],['Lockable Rooms',v.lockable_training_rooms,5],['Handwashing Stations',v.handwashing_stations,5],['Security Personnel',v.security_personnel,5]]],
+      ['✨ Convenience',v.convenience_total,30,v.convenience_rank,'#f59e0b',[['Cleanliness & Flow',v.cleanliness_flow_quality,5],['WC Cleanliness',v.washroom_cleanliness,5],['Ventilation',v.ventilation,5],['Lighting',v.lighting,5],['Roof Condition',v.roof_condition,5],['Outdoor Space',v.outdoor_space,5]]],
+    ];
+    let scoreBlocks=sections.map(([label,total,max,rank2,col2,subs])=>{
+      let subRows=subs.map(([sl,sv,sm])=>`
+        <div class="score-sub-row">
+          <span class="score-sub-label">${sl}</span>
+          ${miniBar(sv,sm,col2)}
+          <span class="score-sub-val" style="color:${col2}">${sv}/${sm}</span>
+        </div>`).join('');
+      return`<div class="score-block">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div><div class="score-block-title">${label}</div><div class="score-block-num" style="color:${col2}">${total}<span style="font-size:12px;color:#94a3b8;font-weight:400">/${max}</span></div></div>
+          ${badge(rank2)}
+        </div>
+        ${miniBar(total,max,col2,8)}
+        <div style="margin-top:10px">${subRows}</div>
+      </div>`;
+    }).join('');
+
+    // vs avg
+    let vsHtml=[['Location','location_total',10,'#6366f1'],['Facility','facility_total',25,'#0ea5e9'],['Safety','safety_total',20,'#10b981'],['Convenience','convenience_total',30,'#f59e0b']].map(([label,key,max,col2])=>{
+      const avg2=appData.reduce((s,x)=>s+(x[key]||0),0)/appData.length;
+      const diff=(v[key]||0)-avg2;
+      const avgPct=(avg2/max)*100;
+      return`<div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#475569;margin-bottom:3px">
+          <span style="font-weight:700">${label}</span>
+          <span><b style="color:${col2}">${v[key]||0}</b><span style="color:#94a3b8"> / avg ${avg2.toFixed(1)}</span><span style="color:${diff>=0?'#16a34a':'#dc2626'};font-weight:700;margin-left:6px">${diff>=0?'▲':'▼'}${Math.abs(diff).toFixed(1)}</span></span>
+        </div>
+        <div style="position:relative;background:#e2e8f0;border-radius:99px;height:10px">
+          <div style="width:${((v[key]||0)/max)*100}%;height:100%;background:${col2};border-radius:99px;position:absolute"></div>
+          <div style="left:${avgPct}%;position:absolute;top:-3px;width:2px;height:16px;background:#475569;border-radius:99px"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    bodyHtml=`<div class="score-grid">${scoreBlocks}</div>
+    <div class="score-block">
+      <div class="section-title">📊 vs. Dataset Averages <span style="font-size:11px;color:#94a3b8;font-weight:400">▏line = dataset average</span></div>
+      ${vsHtml}
+    </div>`;
+  }
+
+  // CONTACTS TAB
+  if(modalInnerTab==='contacts'){
+    bodyHtml=`<div class="contact-grid">
+      <div class="contact-block">
+        <div class="contact-label">Contact Person</div>
+        <div class="contact-name">${v.contact_name||'—'}</div>
+        <a href="tel:${v.contact_phone1}" class="contact-link" style="color:#6366f1">📞 ${v.contact_phone1||'—'}</a>
+        ${v.contact_phone2?`<a href="tel:${v.contact_phone2}" class="contact-link" style="color:#94a3b8;font-size:13px">📞 ${v.contact_phone2} (alt)</a>`:''}
+        ${v.contact_email?`<a href="mailto:${v.contact_email}" class="contact-link" style="color:#0ea5e9;font-size:13px">✉️ ${v.contact_email}</a>`:`<span style="color:#cbd5e1;font-size:12px">No email on record</span>`}
+      </div>
+      <div class="contact-block">
+        <div class="contact-label">Venue Details</div>
+        <div style="font-size:13px;color:#334155;line-height:2">
+          <div><b>Category:</b> ${fmt(v.venue_category)}</div>
+          <div><b>Type:</b> ${fmt(v.venue_type)}</div>
+          <div><b>Assessor:</b> ${v.contractor}</div>
+          ${v._venue_gps_latitude?`<div><b>GPS:</b> ${v._venue_gps_latitude?.toFixed(5)}, ${v._venue_gps_longitude?.toFixed(5)}</div>`:''}
+        </div>
+      </div>
+    </div>
+    <div class="contact-block" style="margin-top:12px">
+      <div class="contact-label">Invoice & Documentation</div>
+      ${v.invoice_pdf_URL
+        ?`<a href="${v.invoice_pdf_URL}" target="_blank" style="display:inline-flex;align-items:center;gap:8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 16px;color:#1d4ed8;font-weight:700;font-size:13px;text-decoration:none">📄 View Invoice PDF →</a>`
+        :`<span style="color:#94a3b8;font-size:13px">No invoice on record.</span>`}
+    </div>
+    ${v._venue_gps_latitude?`<div class="contact-block" style="margin-top:12px">
+      <div class="contact-label">Location Map</div>
+      <a href="https://www.google.com/maps?q=${v._venue_gps_latitude},${v._venue_gps_longitude}" target="_blank" style="display:inline-flex;align-items:center;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 16px;color:#15803d;font-weight:700;font-size:13px;text-decoration:none">🗺 Open in Google Maps →</a>
+    </div>`:''}`;
+  }
+
+  document.getElementById('modal-box').innerHTML=`
+    <div class="modal-header">
+      <button class="modal-close" onclick="closeModalBtn()">×</button>
+      <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1">
+          <div class="modal-name">${v.venue_name}</div>
+          <div class="modal-loc">${fmt(v.district)} · ${fmt(v.subcounty)} · ${fmt(v.parish)} · ${fmt(v.village)}</div>
+          <div class="modal-tags">
+            <span class="modal-tag" style="background:${col}33;color:#c7d2fe;border:1px solid ${col}55">${fmt(v.venue_category)}</span>
+            <span class="modal-tag">${fmt(v.venue_type)}</span>
+            <span class="modal-tag">Assessor: ${v.contractor}</span>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="modal-score-big" style="color:${p>=75?'#86efac':p>=60?'#fcd34d':'#fca5a5'}">${p}%</div>
+          <div style="color:#a5b4fc;font-size:12px;margin-top:2px">${v.overall_score} / 85 pts</div>
+          <div style="margin-top:6px">${badge(rank)}</div>
+        </div>
+      </div>
+      <div class="modal-rank-bar">
+        <span>🏆 Ranked <b style="color:#fcd34d">#${pos}</b> of ${appData.length} venues</span>
+        <span>📊 District avg: <b style="color:#86efac">${Math.round(avgDist/85*100)}%</b></span>
+        <span>🌍 Overall avg: <b style="color:#86efac">${Math.round(avgAll/85*100)}%</b></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:3px;padding:10px 16px 0;border-bottom:1px solid #f1f5f9;background:#fafafa">
+      <button style="${iTabS('ai')}" onclick="switchModalTab('${safeKey}','ai')">🧠 AI Analysis</button>
+      <button style="${iTabS('scores')}" onclick="switchModalTab('${safeKey}','scores')">📊 Scores</button>
+      <button style="${iTabS('contacts')}" onclick="switchModalTab('${safeKey}','contacts')">📞 Contacts</button>
+    </div>
+    <div class="modal-body">${bodyHtml}</div>`;
+}
+
+function switchModalTab(venueName,tab){
+  modalInnerTab=tab;
+  const v=appData.find(x=>x.venue_name===venueName);
+  if(v)renderModal(v);
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+renderContent();
+</script>
+</body>
+</html>
